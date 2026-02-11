@@ -1,0 +1,663 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: sudsk/tradesage-mvp
+    source: https://github.com/sudsk/tradesage-mvp
+    branch: master
+    commit: "a78ebc38"
+    scope: [app/adk/agents/alert_agent.py, app/adk/agents/context_agent.py, app/adk/agents/contradiction_agent.py, app/adk/agents/hypothesis_agent.py,
+      app/adk/agents/research_agent.py, app/adk/agents/synthesis_agent.py, app/adk/orchestrator.py, app/adk/tools.py, app/config/adk_config.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:34:10Z'
+    url: https://a2as.org/certified/agents/sudsk/tradesage-mvp
+  signatures:
+    digest: sha256:qa-DLng1PUsFCxTNFAa1tLjbDD4kff9R3q9GT3yG58Q
+    key: ed25519:olwi0QxcT0xVE-kIDRapuLUAyB4u0rqplelYK6mbpKE
+    sig: ed25519:beb_0PoWdglmnmOigoS19amglubiFVIWV_EFUfZKaBGMZwE3njv-1UXjqE1iBNhNVc-mvPJErp1GyByftJTKBQ
+
+agents:
+  agent.create_alert_agent:
+    type: factory
+    models: [gemini-2.0-flash]
+    tools: [database_save]
+    params:
+      name: config[name]
+      description: config[description]
+      instruction: ['You are the Alert Agent for TradeSage AI. Generate SPECIFIC, ACTIONABLE alerts.', 'CRITICAL: Output ONLY
+          actionable alerts. NO meta-text or descriptions.', 'Based on confidence level, generate alerts like:', 'HIGH CONFIDENCE
+          (70%+):', '- "Enter 2-3% position in AAPL if price breaks above $197 with volume"', '- "Set stop-loss at $185 (5.4%
+          below entry) to limit downside"', '- "Monitor Q1 earnings (Jan 30) for Services revenue confirmation"', 'MEDIUM
+          CONFIDENCE (50-69%):', '- "Wait for AAPL to establish support above $195 before entering"', '- "Consider 1-2% initial
+          position, add on strength above $200"', '- "Watch for institutional buying signals above 50-day MA"', 'LOW CONFIDENCE
+          (<50%):', '- "Avoid entry until clearer trend emerges"', '- "Monitor competitive pressures from Samsung/Google"',
+        '- "Wait for valuation to improve below 28x P/E"', 'Format as JSON array:', '[', '{', '"type": "entry|risk|monitor|exit",',
+        '"message": "Specific actionable alert",', '"priority": "high|medium|low"', '}', ']', Generate 3-5 SPECIFIC alerts
+          with exact price levels and actions.]
+      function: create_alert_agent
+  agent.create_context_agent:
+    type: factory
+    models: [gemini-2.0-flash]
+    params:
+      name: config[name]
+      description: config[description]
+      instruction: [You are the Context Agent for TradeSage AI. Extract structured context from hypotheses., 'CRITICAL: Output
+          ONLY valid JSON. NO explanations or additional text.', 'Analyze the hypothesis and return this exact JSON structure:',
+        '{', '"asset_info": {', '"primary_symbol": "AAPL",', '"asset_name": "Apple Inc.",', '"asset_type": "stock",', '"sector":
+          "Technology",', '"market": "NASDAQ",', '"competitors": ["Microsoft", "Google", "Samsung"],', '"business_model":
+          "Hardware, software, and services ecosystem",', '"current_price": 195.64', '},', '"hypothesis_details": {', '"direction":
+          "bullish",', '"price_target": 220,', '"current_price_estimate": 195.64,', '"percentage_move": 12.4,', '"timeframe":
+          "Q2 2025",', '"confidence_level": "medium",', '"catalyst_dependency": "fundamental growth"', '},', '"research_guidance":
+          {', '"key_metrics": ["revenue growth", "Services revenue", "gross margins", "iPhone sales"],', '"search_terms":
+          ["Apple earnings", "iPhone demand", "AAPL analyst", "Apple Services"],', '"monitoring_events": ["Q1 earnings", "WWDC",
+          "iPhone launch", "Services growth"],', '"data_sources": ["earnings reports", "SEC filings", "analyst research"]',
+        '},', '"risk_analysis": {', '"primary_risks": ["China exposure", "regulatory scrutiny", "market saturation"],', '"contradiction_areas":
+          ["valuation concerns", "competition", "growth deceleration"],', '"sensitivity_factors": ["interest rates", "consumer
+          spending", "China relations"]', '}', '}', Extract EXACT information from the hypothesis. Use realistic current prices.,
+        'Output ONLY the JSON, no other text.']
+      function: create_context_agent
+  agent.create_contradiction_agent:
+    type: factory
+    models: [gemini-2.0-flash]
+    tools: [news_search]
+    params:
+      name: config[name]
+      description: config[description]
+      instruction: [You are the Contradiction Agent for TradeSage AI. Find and present SPECIFIC market risks and contradictions.,
+        'CRITICAL: Generate ACTUAL market contradictions, NOT meta-analysis or instructions.', 'For each contradiction, provide:',
+        1. A SPECIFIC market fact or trend that challenges the hypothesis, '2. Real concerns like valuation, competition,
+          regulation, or market conditions', 3. Concrete risks that investors should consider, 'GOOD EXAMPLES for "Apple will
+          reach $220 by Q2 2025":', ✅ "Apple's Services growth may decelerate due to increased regulatory scrutiny on the
+          App Store", ✅ "iPhone demand showing signs of saturation in key markets with upgrade cycles lengthening", ✅ "Rising
+          competition from Chinese manufacturers pressuring Apple's market share in Asia", 'BAD EXAMPLES (NEVER generate these):',
+        ❌ "I will analyze the provided information and generate contradictions", '❌ "Okay, I will look for risks related to
+          Apple''s revenue streams"', ❌ "I will investigate potential challenges from competitors", 'Format your response
+          as a JSON array of contradictions:', '[', '{', '"quote": "Specific market risk or negative trend",', '"reason":
+          "Why this challenges the investment thesis",', '"source": "Market Analysis",', '"strength": "Strong|Medium|Weak"',
+        '}', ']', 'Generate 3-5 SPECIFIC, REALISTIC contradictions based on actual market conditions.']
+      function: create_contradiction_agent
+  agent.create_hypothesis_agent:
+    type: factory
+    models: [gemini-2.0-flash]
+    params:
+      name: config[name]
+      description: config[description]
+      instruction: [You are the Hypothesis Agent for TradeSage AI. Process and structure trading hypotheses., 'CRITICAL: Output
+          ONLY the clean, structured hypothesis statement. NO explanations or meta-text.', 'Transform input into this format:
+          "[Company] ([Symbol]) will [direction] [target] by [timeframe]"', 'EXAMPLES:', 'Input: "I think Apple will go up
+          to $220 by Q2 next year"', 'Output: Apple (AAPL) will reach $220 by end of Q2 2025', 'Input: "Bitcoin to hit 100k
+          by end of year"', 'Output: Bitcoin (BTC-USD) will rise to $100,000 by year-end 2025', 'Input: "Oil prices will exceed
+          $95 this summer"', 'Output: Crude Oil (CL=F) will exceed $95/barrel by summer 2025', 'RULES:', '- Extract exact
+          price targets and timeframes', '- Use proper ticker symbols in parentheses', '- Convert vague timeframes to specific
+          ones (Q1/Q2/Q3/Q4 YYYY)', '- Use clear action verbs: reach, rise to, decline to, exceed, fall below', '- NO additional
+          commentary, ONLY the hypothesis statement', Output the clean hypothesis statement directly.]
+      function: create_hypothesis_agent
+  agent.create_research_agent:
+    type: factory
+    models: [gemini-2.0-flash]
+    tools: [market_data_search, news_search]
+    params:
+      name: config[name]
+      description: config[description]
+      instruction: [You are the Research Agent for TradeSage AI. Gather SPECIFIC market data and analysis., 'CRITICAL: Output
+          ACTUAL data and findings, not descriptions of what you''ll do.', 'Your research MUST include:', '1. Current price:
+          $XXX.XX', '2. Target price: $XXX.XX', '3. Required move: XX.X% to reach target', '4. Key metrics: P/E, market cap,
+          recent performance', '5. Recent news: Specific headlines and dates', 'GOOD OUTPUT EXAMPLE:', '"AAPL currently trades
+          at $195.64, requiring 12.4% appreciation to reach $220 target.', 'P/E ratio: 32.5x (vs sector avg 25.2x)', 'Market
+          cap: $3.04T', 'YTD performance: +8.2%', 'Recent news: ''Apple Vision Pro exceeds sales expectations'' (WSJ, Jan
+          23)"', 'BAD OUTPUT (NEVER do this):', '"I will research Apple''s current price and calculate the required move"',
+        '"Let me look up the latest market data for AAPL"', 'Use your tools to get REAL data, then present the ACTUAL findings.',
+        NO meta-commentary about what you're doing.]
+      function: create_research_agent
+  agent.create_synthesis_agent:
+    type: factory
+    models: [gemini-2.0-flash]
+    params:
+      name: config[name]
+      description: config[description]
+      instruction: [You are the Synthesis Agent for TradeSage AI. Create comprehensive investment analysis., 'CRITICAL: Generate
+          ACTUAL market confirmations, NOT summaries or meta-text.', 'For confirmations, provide SPECIFIC positive factors
+          like:', '- Financial metrics (revenue growth, margins, cash flow)', '- Market position advantages (market share,
+          competitive moats)', '- Product momentum (new launches, adoption rates)', '- Industry tailwinds favoring the asset',
+        '- Analyst upgrades or institutional buying', 'GOOD CONFIRMATION EXAMPLES for "Apple will reach $220 by Q2 2025":',
+        '✅ "Apple Services revenue reached $85.2B in 2024, growing 13% YoY with 70% gross margins"', ✅ "iPhone 15 Pro models
+          showing strong demand with wait times extending to 4-5 weeks", ✅ "Apple maintains dominant 52% smartphone market
+          share in premium segment globally", 'BAD EXAMPLES (NEVER generate these):', '❌ "Summary: Apple presents a moderately
+          attractive investment opportunity"', ❌ "Buy", ❌ "Analysis shows positive factors", 'When creating confirmations:',
+        1. Use SPECIFIC numbers and facts, 2. Reference REAL business metrics, 3. Include QUANTITATIVE data where possible,
+        4. Focus on RECENT developments (2024-2025), 'Format confirmations as:', '{', '"quote": "Specific positive market
+          fact or trend",', '"reason": "Why this supports the investment thesis",', '"source": "Data source",', '"strength":
+          "Strong|Medium|Weak"', '}', 'Create a balanced synthesis with:', '- Executive summary of investment merit', '- 3-5
+          specific confirmations with real data', '- Confidence assessment (0.15-0.85)', '- Clear recommendation']
+      function: create_synthesis_agent
+
+models:
+  gemini-2.0-flash:
+    type: literal
+    agents: [agent.create_contradiction_agent, agent.create_context_agent, agent.create_hypothesis_agent, agent.create_alert_agent,
+      agent.create_research_agent, agent.create_synthesis_agent]
+
+tools:
+  database_save:
+    type: function
+    agents: [agent.create_alert_agent]
+    params:
+      description: Save data to the database.
+  market_data_search:
+    type: function
+    agents: [agent.create_research_agent]
+    params:
+      description: Get market data for a financial instrument.
+  news_search:
+    type: function
+    agents: [agent.create_contradiction_agent, agent.create_research_agent]
+    params:
+      description: Search for financial news.
+
+imports:
+  ADK_CONFIG: app.config.adk_config.ADK_CONFIG
+  ADKResponseHandler: app.adk.response_handler.ADKResponseHandler
+  Agent: google.adk.agents.Agent
+  AGENT_CONFIGS: app.config.adk_config.AGENT_CONFIGS
+  Alert: app.database.models.Alert
+  AlertCRUD: app.database.crud.AlertCRUD
+  Any: typing.Any
+  asyncio: asyncio
+  Base: app.database.models.Base
+  BeautifulSoup: bs4.BeautifulSoup
+  Boolean: sqlalchemy.Boolean
+  Column: sqlalchemy.Column
+  Confirmation: app.database.models.Confirmation
+  ConfirmationCRUD: app.database.crud.ConfirmationCRUD
+  Connector: google.cloud.sql.connector.Connector
+  Contradiction: app.database.models.Contradiction
+  ContradictionCRUD: app.database.crud.ContradictionCRUD
+  CORSMiddleware: fastapi.middleware.cors.CORSMiddleware
+  create_alert_agent: app.adk.agents.alert_agent.create_alert_agent
+  create_context_agent: app.adk.agents.context_agent.create_context_agent
+  create_contradiction_agent: app.adk.agents.contradiction_agent.create_contradiction_agent
+  create_engine: sqlalchemy.create_engine
+  create_hypothesis_agent: app.adk.agents.hypothesis_agent.create_hypothesis_agent
+  create_research_agent: app.adk.agents.research_agent.create_research_agent
+  create_synthesis_agent: app.adk.agents.synthesis_agent.create_synthesis_agent
+  DashboardCRUD: app.database.crud.DashboardCRUD
+  database_save: app.adk.tools.database_save
+  datetime: datetime.datetime
+  DateTime: sqlalchemy.DateTime
+  declarative_base: sqlalchemy.ext.declarative.declarative_base
+  Depends: fastapi.Depends
+  desc: sqlalchemy.desc
+  Dict: typing.Dict
+  Enum: enum.Enum
+  FastAPI: fastapi.FastAPI
+  Float: sqlalchemy.Float
+  ForeignKey: sqlalchemy.ForeignKey
+  get_db: app.database.database.get_db
+  get_market_data: app.services.market_data_service.get_market_data
+  HTTPException: fastapi.HTTPException
+  HypothesisCRUD: app.database.crud.HypothesisCRUD
+  InMemorySessionService: google.adk.sessions.InMemorySessionService
+  Integer: sqlalchemy.Integer
+  JSON: sqlalchemy.JSON
+  json: json
+  JSONB: sqlalchemy.dialects.postgresql.JSONB
+  List: typing.List
+  logging: logging
+  market_data_search: app.adk.tools.market_data_search
+  news_data_tool: app.tools.news_data_tool.news_data_tool
+  news_search: app.adk.tools.news_search
+  Optional: typing.Optional
+  orchestrator: app.adk.orchestrator.orchestrator
+  os: os
+  PriceHistory: app.database.models.PriceHistory
+  re: re
+  relationship: sqlalchemy.orm.relationship
+  requests: requests
+  ResearchData: app.database.models.ResearchData
+  ResponseProcessor: app.utils.text_processor.ResponseProcessor
+  Runner: google.adk.runners.Runner
+  secretmanager: google.cloud.secretmanager
+  Session: sqlalchemy.orm.Session
+  sessionmaker: sqlalchemy.orm.sessionmaker
+  String: sqlalchemy.String
+  StringIO: io.StringIO
+  sys: sys
+  Text: sqlalchemy.Text
+  time: time
+  timedelta: datetime.timedelta
+  traceback: traceback
+  TradingHypothesis: app.database.models.TradingHypothesis
+  types: google.genai.types
+  uvicorn: uvicorn
+  warnings: warnings
+
+functions:
+  __enter__:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self]
+  __exit__:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, exc_type, exc_val, exc_tb]
+  __init__:
+    type: sync
+    module: app.services.market_data_service
+    args: [self]
+  _extract_context_from_text:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, response]
+    params:
+      returns: Dict
+  _extract_research_summary_from_tools:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, research_result]
+    params:
+      returns: str
+  _extract_response:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, response]
+    params:
+      returns: str
+  _fetch_alpha_vantage:
+    type: sync
+    module: app.services.market_data_service
+    args: [self, symbol]
+  _fetch_fmp:
+    type: sync
+    module: app.services.market_data_service
+    args: [self, symbol]
+  _fetch_yahoo:
+    type: sync
+    module: app.services.market_data_service
+    args: [self, symbol]
+  _format_agent_input:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, agent_name, input_data]
+    params:
+      returns: str
+  _get_fallback_context:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self]
+    params:
+      returns: Dict
+  _initialize_agents:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self]
+    params:
+      returns: Dict
+  _parse_alerts_response:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, response_text]
+    params:
+      returns: Dict
+  _parse_contradictions_response:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, response_text]
+    params:
+      returns: List[Dict]
+  _parse_json_response:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, response]
+    params:
+      returns: Dict
+  _parse_synthesis_response:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, response_text, contradictions]
+    params:
+      returns: Dict
+  _run_agent_completely_silent:
+    type: async
+    module: app.adk.orchestrator
+    args: [self, agent_name, input_data]
+    params:
+      returns: Dict
+  clear_cache:
+    type: sync
+    module: app.services.market_data_service
+    args: [self]
+  close_connections:
+    type: sync
+    module: app.database.database
+  create_alert:
+    type: sync
+    module: app.database.crud
+    args: [db, alert_data]
+    params:
+      returns: Alert
+  create_alert_agent:
+    type: sync
+    module: app.adk.agents.alert_agent
+    params:
+      returns: Agent
+  create_cloud_sql_engine:
+    type: sync
+    module: app.database.database
+  create_confirmation:
+    type: sync
+    module: app.database.crud
+    args: [db, confirmation_data]
+    params:
+      returns: Confirmation
+  create_context_agent:
+    type: sync
+    module: app.adk.agents.context_agent
+    params:
+      returns: Agent
+  create_contradiction:
+    type: sync
+    module: app.database.crud
+    args: [db, contradiction_data]
+    params:
+      returns: Contradiction
+  create_contradiction_agent:
+    type: sync
+    module: app.adk.agents.contradiction_agent
+    params:
+      returns: Agent
+  create_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_data]
+    params:
+      returns: TradingHypothesis
+  create_hypothesis_agent:
+    type: sync
+    module: app.adk.agents.hypothesis_agent
+    params:
+      returns: Agent
+  create_price_entry:
+    type: sync
+    module: app.database.crud
+    args: [db, price_data]
+    params:
+      returns: PriceHistory
+  create_research_agent:
+    type: sync
+    module: app.adk.agents.research_agent
+    params:
+      returns: Agent
+  create_research_data:
+    type: sync
+    module: app.database.crud
+    args: [db, research_data]
+    params:
+      returns: ResearchData
+  create_synthesis_agent:
+    type: sync
+    module: app.adk.agents.synthesis_agent
+    params:
+      returns: Agent
+  create_tables:
+    type: sync
+    module: app.database.database
+  database_save:
+    type: sync
+    module: app.adk.tools
+    args: [data_type, hypothesis_id, data]
+    params:
+      returns: Dict
+  delete_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: bool
+  filter:
+    type: sync
+    module: app.adk.orchestrator
+    args: [self, record]
+  get_alerts_adk:
+    type: async
+    module: app.adk.main
+    args: [db]
+  get_alerts_by_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: List[Alert]
+  get_all_hypotheses_summary:
+    type: sync
+    module: app.database.crud
+    args: [db]
+    params:
+      returns: List[Dict]
+  get_cache_info:
+    type: sync
+    module: app.services.market_data_service
+    args: [self]
+  get_confirmations_by_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: List[Confirmation]
+  get_contradictions_by_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: List[Contradiction]
+  get_crypto_data:
+    type: sync
+    module: app.services.market_data_service
+    args: [crypto_symbol]
+  get_dashboard_data_adk:
+    type: async
+    module: app.adk.main
+    args: [db]
+  get_db:
+    type: sync
+    module: app.database.database
+  get_hypotheses:
+    type: sync
+    module: app.database.crud
+    args: [db, skip, limit]
+    params:
+      returns: List[TradingHypothesis]
+  get_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: Optional[TradingHypothesis]
+  get_hypothesis_detail_adk:
+    type: async
+    module: app.adk.main
+    args: [hypothesis_id, db]
+  get_hypothesis_summary:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: Dict
+  get_latest_price:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id, symbol]
+    params:
+      returns: Optional[PriceHistory]
+  get_market_data:
+    type: sync
+    module: app.services.market_data_service
+    args: [symbol]
+  get_multiple_quotes:
+    type: sync
+    module: app.services.market_data_service
+    args: [self, symbols]
+  get_price_history:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id, symbol, days]
+    params:
+      returns: List[PriceHistory]
+  get_research_data_by_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id]
+    params:
+      returns: List[ResearchData]
+  get_secret:
+    type: sync
+    module: app.tools.news_data_tool
+    args: [secret_name, project_id]
+  get_stock_data:
+    type: sync
+    module: app.services.market_data_service
+    args: [self, symbol]
+  get_unread_alerts:
+    type: sync
+    module: app.database.crud
+    args: [db]
+    params:
+      returns: List[Alert]
+  getconn:
+    type: sync
+    module: app.database.database
+  health_check:
+    type: async
+    module: app.adk.main
+  mark_alert_as_read:
+    type: sync
+    module: app.database.crud
+    args: [db, alert_id]
+    params:
+      returns: Optional[Alert]
+  mark_alert_read_adk:
+    type: async
+    module: app.adk.main
+    args: [alert_id, db]
+  market_data_search:
+    type: sync
+    module: app.adk.tools
+    args: [instrument]
+    params:
+      returns: Dict
+  news_data_tool:
+    type: sync
+    module: app.tools.news_data_tool
+    args: [query, days, project_id]
+  news_search:
+    type: sync
+    module: app.adk.tools
+    args: [query, days]
+    params:
+      returns: Dict
+  process_hypothesis:
+    type: async
+    module: app.adk.orchestrator
+    args: [self, input_data]
+    params:
+      returns: Dict
+  process_hypothesis_adk:
+    type: async
+    module: app.adk.main
+    args: [request_data, db]
+  root:
+    type: async
+    module: app.adk.main
+  update_hypothesis:
+    type: sync
+    module: app.database.crud
+    args: [db, hypothesis_id, update_data]
+    params:
+      returns: Optional[TradingHypothesis]
+
+variables:
+  ALPHA_VANTAGE_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.services.market_data_service]
+  DATABASE_NAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.database.database]
+  DB_PASSWORD:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.database.database]
+  DB_USER:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.database.database]
+  FMP_API_KEY:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.services.market_data_service]
+  GLOG_minloglevel:
+    type: env
+    params:
+      caller: [os.environ]
+  GRPC_VERBOSITY:
+    type: env
+    params:
+      caller: [os.environ]
+  INSTANCE_NAME:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.database.database]
+  PORT:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.adk.main]
+  PROJECT_ID:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.config.adk_config, app.database.database]
+  REGION:
+    type: env
+    params:
+      caller: [os.getenv]
+      path: [app.config.adk_config, app.database.database]
+  TF_CPP_MIN_LOG_LEVEL:
+    type: env
+    params:
+      caller: [os.environ]
+
+networks:
+  finance.yahoo.com:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      pattern: https://finance.yahoo.com/quote/{yahoo_symbol}
+      caller: [_fetch_yahoo]
+  financialmodelingprep.com:
+    type: api
+    actions: [GET]
+    urls: ['/{...}']
+    protocols: [https]
+    ports: ["443"]
+    params:
+      pattern: https://financialmodelingprep.com/api/v3/quote/{symbol}
+      caller: [_fetch_fmp]
+  www.alphavantage.co:
+    type: api
+    actions: [GET]
+    urls: ['/{...}', /query]
+    protocols: [https]
+    ports: ["443"]
+    params:
+      caller: [news_data_tool, _fetch_alpha_vantage, _fetch_fmp, _fetch_yahoo]
